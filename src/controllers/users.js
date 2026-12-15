@@ -43,6 +43,12 @@ function ownAccount(req, _res, next) {
   next();
 }
 
+async function list(req, res) {
+  const users = await User.find().select('_id name').collation({ locale: 'en', strength: 2 })
+    .sort({ name: 1, _id: 1 }).lean();
+  res.json({ users, currentUserId: req.user.id });
+}
+
 function read(req, res) {
   res.json({ user: req.user });
 }
@@ -59,4 +65,4 @@ async function remove(req, res) {
   res.sendStatus(204);
 }
 
-module.exports = { signUp, signIn, ownAccount, read, update, remove };
+module.exports = { signUp, signIn, ownAccount, list, read, update, remove };

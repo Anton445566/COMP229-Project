@@ -1,18 +1,17 @@
 import { useEffect, useState } from 'react';
 import { ClipboardList, Plus } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
 import { api } from './api.js';
-
-const severityLabels = { low: 'Low', medium: 'Medium', high: 'High', critical: 'Critical' };
-const statusLabels = { open: 'Open', in_progress: 'In progress', resolved: 'Resolved', closed: 'Closed' };
-const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
+import IncidentFields, { dateFormat, readIncidentFields, severityLabels, statusLabels } from './IncidentFields.jsx';
 
 export default function Incidents({ token, onSessionExpired }) {
+  const { state } = useLocation();
   const [incidents, setIncidents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [listError, setListError] = useState('');
   const [formError, setFormError] = useState('');
-  const [notice, setNotice] = useState('');
+  const [notice, setNotice] = useState(state?.notice ?? '');
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -40,12 +39,10 @@ export default function Incidents({ token, onSessionExpired }) {
     event.preventDefault();
     if (saving || loading) return;
     const form = event.currentTarget;
-    const data = new FormData(form);
-    const title = data.get('title').trim();
-    const description = data.get('description').trim();
+    const fields = readIncidentFields(new FormData(form));
     setFormError('');
     setNotice('');
-    if (!title || !description) {
+    if (!fields.title || !fields.description) {
       setFormError('Enter a title and description.');
       return;
     }
@@ -55,7 +52,7 @@ export default function Incidents({ token, onSessionExpired }) {
       const { incident } = await api('/incidents', {
         token,
         method: 'POST',
-        body: { title, description, severity: data.get('severity') }
+        body: fields
       });
       form.reset();
       setIncidents(items => [incident, ...items]);
@@ -83,17 +80,7 @@ export default function Incidents({ token, onSessionExpired }) {
           <form className="form" onSubmit={createIncident}>
             {formError && <p role="alert" className="error">{formError}</p>}
             {notice && <p role="status" className="success">{notice}</p>}
-            <label>Title
-              <input name="title" maxLength={150} placeholder="e.g. Intake scanner offline" required />
-            </label>
-            <label>Description
-              <textarea name="description" maxLength={4000} rows={4} placeholder="What happened?" required />
-            </label>
-            <label>Severity
-              <select name="severity" defaultValue="medium">
-                {Object.entries(severityLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-            </label>
+            <IncidentFields />
             <button className="button button-primary" type="submit" disabled={loading || saving || Boolean(listError)}>
               <Plus size={18} /> {saving ? 'Creating…' : 'Create incident'}
             </button>
@@ -125,7 +112,7 @@ export default function Incidents({ token, onSessionExpired }) {
               {incidents.map(incident => (
                 <li key={incident._id}>
                   <div className="incident-title-row">
-                    <h3>{incident.title}</h3>
+                    <h3><Link className="incident-link" to={`/incidents/${incident._id}`}>{incident.title}</Link></h3>
                     <span className={`badge ${incident.status}`}>{statusLabels[incident.status]}</span>
                   </div>
                   <p className="incident-description">{incident.description}</p>

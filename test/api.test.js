@@ -67,8 +67,14 @@ test('users and incidents through the HTTP API and MongoDB', async t => {
     })).token;
     await request('GET', '/users/me', 401);
     await request('GET', '/users/me', 401, { token: 'invalid' });
+    await request('GET', '/users', 401);
+    const { users } = await request('GET', '/users', 200, { token });
+    assert.equal(users.length, 2);
+    assert.deepEqual(users.find(user => user._id === userId), { _id: userId, name: 'Demo Owner' });
+    assert.ok(users.every(user => Object.keys(user).sort().join(',') === '_id,name'));
     assert.equal((await request('GET', '/users/me', 200, { token })).user._id, userId);
     await request('GET', `/users/${userId}`, 200, { token });
+    await request('GET', `/users/${userId}`, 403, { token: otherToken });
     await request('PATCH', `/users/${userId}`, 403, { token: otherToken, body: { name: 'Other' } });
     const updated = await request('PATCH', `/users/${userId}`, 200, { token, body: { name: 'Updated Owner' } });
     assert.equal(updated.user.name, 'Updated Owner');

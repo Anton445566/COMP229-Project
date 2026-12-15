@@ -13,6 +13,7 @@ export async function api(path, { method = 'GET', body, token, signal } = {}) {
     throw new Error('Could not reach the server. Check that the API is running and try again.');
   }
 
+  if (response.status === 204) return null;
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
     throw Object.assign(

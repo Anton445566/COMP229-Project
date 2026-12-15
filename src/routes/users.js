@@ -7,6 +7,7 @@ module.exports = secret => {
   router.post('/signup', users.signUp);
   router.post('/signin', users.signIn(secret));
   router.use(requireAuth(secret));
+  router.get('/', users.list);
   router.get('/me', users.read);
   router.route('/:id')
     .all(users.ownAccount)

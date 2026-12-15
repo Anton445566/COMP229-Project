@@ -1,6 +1,6 @@
 # Incident Tracker
 
-COMP229 Incident Tracker. Express and MongoDB provide the Part 1 API. The Part 2 React frontend uses that API to sign in, report an incident, and list the signed-in account's incidents.
+COMP229 Incident Tracker. The React frontend uses the Express and MongoDB API for account registration, sign-in, profile management, and incident reporting and management.
 
 ## Run locally
 
@@ -22,7 +22,11 @@ Leave the API running. In a second PowerShell terminal from the workspace root, 
 npm.cmd run dev:web
 ```
 
-Open [Incident Tracker](http://127.0.0.1:5173). The Vite development server forwards `/api` requests to Express using `HOST` and `PORT` from the root `.env`. Sign in with an existing account. To create a local account, send the Sign Up request in the Postman collection. If `.env.demo` exists, it contains the local demo account used for the browser check.
+Open [Incident Tracker](http://127.0.0.1:5173). The Vite development server forwards `/api` requests to Express using `HOST` and `PORT` from the root `.env`. Choose **Sign up** to register or **Sign in** to use an existing account. If `.env.demo` exists, it contains a local demo account.
+
+- **Incidents** lists your records and includes the report form. Open an incident title to view, edit, or delete it.
+- **Users** lists registered display names. Select **Manage your account** or **My Profile** to view, update, or delete your account.
+- **Sign Out** clears the bearer token from the current browser tab and returns you to sign-in. The API's issued tokens expire after one hour.
 
 Run `npm.cmd run build:web` to build the frontend into `frontend/dist`.
 
@@ -35,6 +39,7 @@ Run `npm.cmd test` in another terminal. Tests use local MongoDB by default and c
 | GET | `/api/health` | Public | 200 |
 | POST | `/api/users/signup` | Public | 201 |
 | POST | `/api/users/signin` | Public | 200 |
+| GET | `/api/users` | Signed in | 200 |
 | GET | `/api/users/me` | Signed-in account | 200 |
 | GET | `/api/users/:id` | Same account | 200 |
 | PATCH | `/api/users/:id` | Same account | 200 |
@@ -47,6 +52,7 @@ Run `npm.cmd test` in another terminal. Tests use local MongoDB by default and c
 
 - Sign-up takes `name`, `email` and `password`; sign-in takes `email` and `password`. Passwords have 8–128 characters and are stored as salted hashes. An email can identify only one account.
 - Send `Authorization: Bearer <token>` on protected requests. Sign-in tokens expire after one hour. Account PATCH supports `name` and `email`. Account deletion removes login access immediately. Existing incident records are retained under the deleted account ID and become inaccessible through the API.
+- The user directory returns display names and account IDs. Email addresses are available through the signed-in user's own profile.
 - Incident creation requires `title` and `description`. Optional `severity` is `low`, `medium` (default), `high` or `critical`. Optional `status` is `open` (default), `in_progress`, `resolved` or `closed`. Incident PATCH accepts any subset of these four fields. The API derives the owner from the signed-in account.
 - Ownership is enforced on single-incident reads, updates and deletes. An unavailable incident returns 404. The incident list contains only the caller's records, newest first.
 

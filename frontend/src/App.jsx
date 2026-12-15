@@ -1,27 +1,39 @@
 import { useCallback, useState } from 'react';
-import { ArrowRight } from 'lucide-react';
-import { Link, Navigate, NavLink, Route, Routes } from 'react-router-dom';
+import { ArrowRight, LogOut } from 'lucide-react';
+import { Link, Navigate, NavLink, Outlet, Route, Routes, useNavigate } from 'react-router-dom';
 import Home from './Home.jsx';
 import SignIn from './SignIn.jsx';
 import Incidents from './Incidents.jsx';
+import IncidentDetails from './IncidentDetails.jsx';
+import Profile from './Profile.jsx';
+import SignUp from './SignUp.jsx';
+import Users from './Users.jsx';
 
 const tokenKey = 'incident-tracker.session';
 
 export default function App() {
+  const navigate = useNavigate();
   const [token, setToken] = useState(() => sessionStorage.getItem(tokenKey));
-  const [sessionExpired, setSessionExpired] = useState(false);
+  const [sessionNotice, setSessionNotice] = useState('');
 
   function signIn(nextToken) {
     sessionStorage.setItem(tokenKey, nextToken);
-    setSessionExpired(false);
+    setSessionNotice('');
     setToken(nextToken);
   }
 
-  const expireSession = useCallback(() => {
+  const clearSession = useCallback((notice = '') => {
     sessionStorage.removeItem(tokenKey);
-    setSessionExpired(true);
+    setSessionNotice(notice);
     setToken(null);
   }, []);
+
+  const expireSession = useCallback(() => clearSession('expired'), [clearSession]);
+
+  function signOut() {
+    clearSession();
+    navigate('/signin', { replace: true });
+  }
 
   return (
     <>
@@ -34,9 +46,21 @@ export default function App() {
           </Link>
           <nav aria-label="Main navigation">
             <NavLink to="/" end>Home</NavLink>
-            {token
-              ? <NavLink to="/incidents">Incidents</NavLink>
-              : <NavLink className="header-signin" to="/signin">Sign in <ArrowRight size={16} /></NavLink>}
+            {token ? (
+              <>
+                <NavLink to="/incidents">Incidents</NavLink>
+                <NavLink to="/users">Users</NavLink>
+                <NavLink to="/profile">My Profile</NavLink>
+                <button className="header-signin nav-button" type="button" onClick={signOut}>
+                  Sign Out <LogOut size={16} />
+                </button>
+              </>
+            ) : (
+              <>
+                <NavLink to="/signup">Sign up</NavLink>
+                <NavLink className="header-signin" to="/signin">Sign in <ArrowRight size={16} /></NavLink>
+              </>
+            )}
           </nav>
         </div>
       </header>
@@ -46,15 +70,18 @@ export default function App() {
           <Route
             path="/signin"
             element={token ? <Navigate to="/incidents" replace /> : (
-              <SignIn onSignIn={signIn} sessionExpired={sessionExpired} />
+              <SignIn onSignIn={signIn} sessionNotice={sessionNotice} />
             )}
           />
-          <Route
-            path="/incidents"
-            element={token ? <Incidents token={token} onSessionExpired={expireSession} /> : (
-              <Navigate to="/signin" replace />
-            )}
-          />
+          <Route path="/signup" element={token ? <Navigate to="/profile" replace /> : <SignUp />} />
+          <Route element={token ? <Outlet /> : <Navigate to="/signin" replace />}>
+            <Route path="/incidents" element={<Incidents token={token} onSessionExpired={expireSession} />} />
+            <Route path="/incidents/:id" element={<IncidentDetails token={token} onSessionExpired={expireSession} />} />
+            <Route path="/users" element={<Users token={token} onSessionExpired={expireSession} />} />
+            <Route path="/profile" element={(
+              <Profile token={token} onSessionExpired={expireSession} onAccountDeleted={() => clearSession('deleted')} />
+            )} />
+          </Route>
           <Route path="*" element={(
             <section className="missing-page">
               <h1>Page not found</h1>
