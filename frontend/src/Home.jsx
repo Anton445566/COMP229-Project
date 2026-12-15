@@ -11,7 +11,10 @@ export default function Home({ signedIn }) {
     <section className="home">
       <div className="home-copy">
         <h1>Track incidents<br className="desktop-break" /> <span>in one place.</span></h1>
-        <p>Report operational issues and keep a record of what happened, how severe it was, and where it stands.</p>
+        <p>
+          Report operational issues and keep a record of what happened, how severe it was, and where it stands.
+          Your incident list is private to your account.
+        </p>
         <Link className="button button-primary" to={signedIn ? '/incidents' : '/signin'}>
           {signedIn ? 'Open incidents' : 'Sign in to report an incident'} <ArrowRight size={18} />
         </Link>
