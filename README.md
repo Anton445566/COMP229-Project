@@ -30,7 +30,27 @@ Open [Incident Tracker](http://127.0.0.1:5173). The Vite development server forw
 
 Run `npm.cmd run build:web` to build the frontend into `frontend/dist`.
 
-Run `npm.cmd test` in another terminal. Tests use local MongoDB by default and create and remove a uniquely named test database. Set `TEST_MONGODB_URI` to a dedicated test MongoDB server if necessary.
+## Part 2 testing and performance
+
+Use Node.js 24.15 or newer on the Node 24 line for the test tooling. The tests were run with Node.js 24.21 and local MongoDB.
+
+| Command | What it checks |
+| --- | --- |
+| `npm.cmd test` | Express and MongoDB integration tests. They create and remove a uniquely named test database. Set `TEST_MONGODB_URI` to use a separate test MongoDB server. |
+| `npm.cmd run test:unit` | Vitest checks the React incident form's defaults and edited values. |
+| `npm.cmd run test:e2e` | Cypress signs in to a disposable account, creates and opens an incident, resolves it, and deletes it. |
+
+For Cypress, leave the API and Vite running and have Google Chrome installed. If Cypress reports that its app binary is missing, run `npm.cmd exec -- cypress install`. The Cypress run saves screenshots and an MP4 in `submission/Part 2 Evidence/cypress/`. The spec creates its own local account through the API and removes it afterward.
+
+To repeat the production home-page measurement, build the frontend, create the local evidence directory, and run the benchmark:
+
+```powershell
+npm.cmd run build:web
+New-Item -ItemType Directory -Force -Path 'submission/Part 2 Evidence/performance' | Out-Null
+node scripts/measure-home.mjs frontend/dist 'submission/Part 2 Evidence/performance/repeat.json'
+```
+
+The benchmark serves gzip-compressed assets locally and measures nine cold-cache home loads in Chrome with 4× CPU slowdown. Its JSON contains the initial JavaScript bytes, timing medians, and individual samples.
 
 ## API
 

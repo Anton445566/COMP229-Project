@@ -1,13 +1,14 @@
-import { useCallback, useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import { ArrowRight, LogOut } from 'lucide-react';
 import { Link, Navigate, NavLink, Outlet, Route, Routes, useNavigate } from 'react-router-dom';
 import Home from './Home.jsx';
-import SignIn from './SignIn.jsx';
-import Incidents from './Incidents.jsx';
-import IncidentDetails from './IncidentDetails.jsx';
-import Profile from './Profile.jsx';
-import SignUp from './SignUp.jsx';
-import Users from './Users.jsx';
+
+const SignIn = lazy(() => import('./SignIn.jsx'));
+const SignUp = lazy(() => import('./SignUp.jsx'));
+const Incidents = lazy(() => import('./Incidents.jsx'));
+const IncidentDetails = lazy(() => import('./IncidentDetails.jsx'));
+const Profile = lazy(() => import('./Profile.jsx'));
+const Users = lazy(() => import('./Users.jsx'));
 
 const tokenKey = 'incident-tracker.session';
 
@@ -65,30 +66,32 @@ export default function App() {
         </div>
       </header>
       <main id="main-content" className="page-width" tabIndex={-1}>
-        <Routes>
-          <Route path="/" element={<Home signedIn={Boolean(token)} />} />
-          <Route
-            path="/signin"
-            element={token ? <Navigate to="/incidents" replace /> : (
-              <SignIn onSignIn={signIn} sessionNotice={sessionNotice} />
-            )}
-          />
-          <Route path="/signup" element={token ? <Navigate to="/profile" replace /> : <SignUp />} />
-          <Route element={token ? <Outlet /> : <Navigate to="/signin" replace />}>
-            <Route path="/incidents" element={<Incidents token={token} onSessionExpired={expireSession} />} />
-            <Route path="/incidents/:id" element={<IncidentDetails token={token} onSessionExpired={expireSession} />} />
-            <Route path="/users" element={<Users token={token} onSessionExpired={expireSession} />} />
-            <Route path="/profile" element={(
-              <Profile token={token} onSessionExpired={expireSession} onAccountDeleted={() => clearSession('deleted')} />
+        <Suspense fallback={<p className="workspace muted" role="status">Loading page…</p>}>
+          <Routes>
+            <Route path="/" element={<Home signedIn={Boolean(token)} />} />
+            <Route
+              path="/signin"
+              element={token ? <Navigate to="/incidents" replace /> : (
+                <SignIn onSignIn={signIn} sessionNotice={sessionNotice} />
+              )}
+            />
+            <Route path="/signup" element={token ? <Navigate to="/profile" replace /> : <SignUp />} />
+            <Route element={token ? <Outlet /> : <Navigate to="/signin" replace />}>
+              <Route path="/incidents" element={<Incidents token={token} onSessionExpired={expireSession} />} />
+              <Route path="/incidents/:id" element={<IncidentDetails token={token} onSessionExpired={expireSession} />} />
+              <Route path="/users" element={<Users token={token} onSessionExpired={expireSession} />} />
+              <Route path="/profile" element={(
+                <Profile token={token} onSessionExpired={expireSession} onAccountDeleted={() => clearSession('deleted')} />
+              )} />
+            </Route>
+            <Route path="*" element={(
+              <section className="missing-page">
+                <h1>Page not found</h1>
+                <Link className="button button-primary" to="/">Back to home</Link>
+              </section>
             )} />
-          </Route>
-          <Route path="*" element={(
-            <section className="missing-page">
-              <h1>Page not found</h1>
-              <Link className="button button-primary" to="/">Back to home</Link>
-            </section>
-          )} />
-        </Routes>
+          </Routes>
+        </Suspense>
       </main>
     </>
   );
