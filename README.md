@@ -52,6 +52,19 @@ node scripts/measure-home.mjs frontend/dist 'submission/Part 2 Evidence/performa
 
 The benchmark serves gzip-compressed assets locally and measures nine cold-cache home loads in Chrome with 4× CPU slowdown. Its JSON contains the initial JavaScript bytes, timing medians, and individual samples.
 
+## Production hosting
+
+`render.yaml` configures a single Render Node service for React and Express. The build installs the frontend tooling, runs the React unit tests, and runs `npm run build:web`. The start command is `npm run start:web`, and Render checks `/api/health` for MongoDB connectivity.
+
+Express serves the React build and API on the same origin. Direct navigation to a React route loads the application. API and missing-asset paths continue to return HTTP errors. Locally, stop the API-only process first if it is already using the configured port, then run:
+
+```powershell
+npm.cmd run build:web
+npm.cmd run start:web
+```
+
+For the first Render deployment, use the `project-part-2` Blueprint branch. Configure `MONGODB_URI` with the MongoDB Atlas database connection string in the service environment. Render generates `JWT_SECRET` and supplies `PORT`. Restrict the Atlas database user's permissions to the app database and allow the Render web service's outbound IP ranges in Atlas.
+
 ## API
 
 | Method | Path | Access | Success |

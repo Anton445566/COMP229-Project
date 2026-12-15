@@ -1,4 +1,6 @@
 const mongoose = require('mongoose');
+const { access } = require('node:fs/promises');
+const { join, resolve } = require('node:path');
 const createApp = require('./app');
 const User = require('./models/user');
 const Incident = require('./models/incident');
@@ -15,10 +17,24 @@ async function start() {
   if (!/^\d+$/.test(PORT) || Number(PORT) < 1 || Number(PORT) > 65535) {
     throw new Error('PORT must be an integer between 1 and 65535.');
   }
-  await mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
-  await Promise.all([User.init(), Incident.init()]);
+  const frontendDirectory = process.argv.includes('--serve-frontend')
+    ? resolve(__dirname, '../frontend/dist')
+    : undefined;
+  if (frontendDirectory) {
+    try {
+      await access(join(frontendDirectory, 'index.html'));
+    } catch {
+      throw new Error('The frontend build is missing. Run npm run build:web first.');
+    }
+  }
+  try {
+    await mongoose.connect(MONGODB_URI, { serverSelectionTimeoutMS: frontendDirectory ? 15000 : 5000 });
+    await Promise.all([User.init(), Incident.init()]);
+  } catch (error) {
+    throw new Error(`MongoDB startup failed (${error.name}). Check the database connection and permissions.`);
+  }
 
-  const app = createApp({ jwtSecret: JWT_SECRET, corsOrigin: CORS_ORIGIN });
+  const app = createApp({ jwtSecret: JWT_SECRET, corsOrigin: CORS_ORIGIN, frontendDirectory });
   const server = app.listen(Number(PORT), HOST, () => console.log(`API listening at http://${HOST}:${PORT}`));
   server.on('error', async error => {
     console.error('Unable to start the HTTP server:', error.code ?? error.name);
@@ -32,7 +48,7 @@ async function start() {
 }
 
 start().catch(async error => {
-  console.error(error instanceof mongoose.Error ? `MongoDB startup failed: ${error.name}` : error.message);
+  console.error(error.message);
   await mongoose.disconnect();
   process.exitCode = 1;
 });

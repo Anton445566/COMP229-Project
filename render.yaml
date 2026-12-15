@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: comp229-incident-tracker
+    runtime: node
+    region: virginia
+    plan: free
+    buildCommand: npm ci --include=dev && NODE_ENV=test npm run test:unit && npm run build:web
+    startCommand: npm run start:web
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 24.21.0
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: CYPRESS_INSTALL_BINARY
+        value: "0"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false

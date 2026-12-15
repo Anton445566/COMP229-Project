@@ -5,6 +5,7 @@
   "description": "COMP229 Incident Tracker API and React frontend",
   "scripts": {
     "start": "node --env-file-if-exists=.env src/server.js",
+    "start:web": "node --env-file-if-exists=.env src/server.js --serve-frontend",
     "dev": "node --watch --env-file-if-exists=.env src/server.js",
     "test": "node --env-file-if-exists=.env test/api.test.js",
     "test:unit": "vitest run --config frontend/vite.config.mjs",

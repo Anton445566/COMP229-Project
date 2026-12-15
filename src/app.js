@@ -1,10 +1,11 @@
 const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
+const { extname, join } = require('node:path');
 const createUsersRouter = require('./routes/users');
 const createIncidentsRouter = require('./routes/incidents');
 
-module.exports = ({ jwtSecret, corsOrigin }) => {
+module.exports = ({ jwtSecret, corsOrigin, frontendDirectory }) => {
   const app = express();
   app.disable('x-powered-by');
   app.use(cors({ origin: corsOrigin }));
@@ -16,7 +17,19 @@ module.exports = ({ jwtSecret, corsOrigin }) => {
   });
   app.use('/api/users', createUsersRouter(jwtSecret));
   app.use('/api/incidents', createIncidentsRouter(jwtSecret));
-  app.use((_req, res) => res.status(404).json({ error: 'Route not found.' }));
+
+  const notFound = (_req, res) => res.status(404).json({ error: 'Route not found.' });
+  app.use('/api', notFound);
+  if (frontendDirectory) {
+    app.use('/assets', express.static(join(frontendDirectory, 'assets'), { immutable: true, maxAge: '1y' }));
+    app.use('/assets', notFound);
+    app.use(express.static(frontendDirectory, { index: false }));
+    app.get('/{*route}', (req, res, next) => {
+      if (extname(req.path) || !req.accepts('html')) return next();
+      res.set('Cache-Control', 'no-cache').sendFile(join(frontendDirectory, 'index.html'));
+    });
+  }
+  app.use(notFound);
 
   app.use((error, _req, res, next) => {
     if (res.headersSent) return next(error);
